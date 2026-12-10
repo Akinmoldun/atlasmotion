@@ -1,22 +1,8 @@
 {
-<<<<<<< HEAD
-  "extends": "astro/tsconfigs/base",
-=======
->>>>>>> 6f815ce2e781df4b3e192f472b5a57b2e15cc3a8
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-<<<<<<< HEAD
-    "allowJs": true,
-    "strict": false,
-    "skipLibCheck": true,
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["src/*"]
-    }
-  }
-=======
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
@@ -25,5 +11,4 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "vite.config.ts"]
->>>>>>> 6f815ce2e781df4b3e192f472b5a57b2e15cc3a8
 }
