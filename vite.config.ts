@@ -50,11 +50,27 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(json);
 }
 
+const MAX_JSON_BODY_BYTES = 64 * 1024;
+
 function readJsonBody(req: IncomingMessage): Promise<ContactInquiryPayload> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
-    req.on("data", (chunk: Buffer) => chunks.push(chunk));
+    let totalBytes = 0;
+    let aborted = false;
+
+    req.on("data", (chunk: Buffer) => {
+      if (aborted) return;
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_JSON_BODY_BYTES) {
+        aborted = true;
+        reject(new Error("Payload too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
     req.on("end", () => {
+      if (aborted) return;
       try {
         const text = Buffer.concat(chunks).toString("utf8");
         resolve(text ? (JSON.parse(text) as ContactInquiryPayload) : {});
@@ -62,7 +78,9 @@ function readJsonBody(req: IncomingMessage): Promise<ContactInquiryPayload> {
         reject(err);
       }
     });
-    req.on("error", reject);
+    req.on("error", (err) => {
+      if (!aborted) reject(err);
+    });
   });
 }
 
@@ -93,6 +111,10 @@ function streamVideoFile(
       res.statusCode = 206;
       res.setHeader("Content-Range", `bytes ${start}-${end}/${total}`);
       res.setHeader("Content-Length", String(end - start + 1));
+      if (req.method === "HEAD") {
+        res.end();
+        return true;
+      }
       fs.createReadStream(filePath, { start, end }).pipe(res);
       return true;
     }
@@ -108,12 +130,33 @@ function streamVideoFile(
   return true;
 }
 
+function serve404Page(res: ServerResponse, rootDir: string): void {
+  const notFoundPath = path.join(rootDir, "404.html");
+  res.statusCode = 404;
+  if (fs.existsSync(notFoundPath)) {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    fs.createReadStream(notFoundPath).pipe(res);
+    return;
+  }
+  res.setHeader("Content-Type", "text/plain; charset=utf-8");
+  res.end("Not found");
+}
+
 function createAtlasMiddleware(distDir?: string) {
   return (server: { middlewares: Connect.Server }) => {
     server.middlewares.use(async (req, res, next) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+      res.setHeader("X-Frame-Options", "SAMEORIGIN");
+
       const rawUrl = req.url || "/";
       const parsed = new URL(rawUrl, "http://127.0.0.1");
       const pathname = parsed.pathname;
+
+      if (pathname === "/api/health") {
+        sendJson(res, 200, { ok: true });
+        return;
+      }
 
       if (pathname === "/api/ads-eligibility") {
         sendJson(res, 200, { allowed: false });
@@ -143,21 +186,50 @@ function createAtlasMiddleware(distDir?: string) {
             });
           }
           sendJson(res, 200, { ok: true });
-        } catch {
-          sendJson(res, 400, { ok: false, error: "Invalid request payload." });
+        } catch (err) {
+          const status =
+            err instanceof Error && err.message === "Payload too large" ? 413 : 400;
+          sendJson(res, status, {
+            ok: false,
+            error:
+              status === 413
+                ? "Request payload too large."
+                : "Invalid request payload.",
+          });
         }
         return;
       }
 
       if (
-        req.method === "GET" &&
+        (req.method === "GET" || req.method === "HEAD") &&
         /^\/(?:models|textures|fonts|images|videos|documents|_astro)\//.test(pathname)
       ) {
         res.setHeader("Cache-Control", "public, max-age=3600");
       }
 
+      if (
+        (req.method === "GET" || req.method === "HEAD") &&
+        pathname === "/videos/video.mp4"
+      ) {
+        const baseVideoDir = distDir ? path.join(distDir, "videos") : path.join(PUBLIC_DIR, "videos");
+        const desktopVideo = path.join(baseVideoDir, "video.mp4");
+        const fallbackVideo = path.join(baseVideoDir, "video_MOBILE.mp4");
+        const target = fs.existsSync(desktopVideo) ? desktopVideo : fallbackVideo;
+        if (streamVideoFile(req, res, target)) {
+          return;
+        }
+      }
+
       const mediaPath = MEDIA_FILES[pathname];
-      if (mediaPath && streamVideoFile(req, res, mediaPath)) {
+      if (mediaPath) {
+        const resolvedMedia = distDir
+          ? path.join(distDir, path.relative(PUBLIC_DIR, mediaPath))
+          : mediaPath;
+        if (!streamVideoFile(req, res, resolvedMedia)) {
+          res.statusCode = 404;
+          res.setHeader("Content-Type", "text/plain; charset=utf-8");
+          res.end("Not found");
+        }
         return;
       }
 
@@ -169,12 +241,31 @@ function createAtlasMiddleware(distDir?: string) {
           if (fs.existsSync(builtFile)) {
             res.statusCode = 200;
             res.setHeader("Content-Type", "text/html; charset=utf-8");
+            if (req.method === "HEAD") {
+              res.end();
+              return;
+            }
             fs.createReadStream(builtFile).pipe(res);
             return;
           }
         } else {
           req.url = `/${matchedHtml}${parsed.search}`;
+          next();
+          return;
         }
+      }
+
+      const isInternalOrAsset =
+        pathname.startsWith("/@") ||
+        pathname.startsWith("/node_modules/") ||
+        pathname.startsWith("/src/") ||
+        pathname.startsWith("/api/") ||
+        pathname.startsWith("/__vite") ||
+        path.extname(pathname) !== "";
+
+      if ((req.method === "GET" || req.method === "HEAD") && !isInternalOrAsset) {
+        serve404Page(res, distDir || __dirname);
+        return;
       }
 
       next();
