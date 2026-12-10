@@ -62,6 +62,6 @@ This project is licensed under the [MIT License](LICENSE). See the `LICENSE` fil
 ---
 
 This person built this,
-[Your Name]
+Akinmoladun Damilare
 - GitHub: [https://github.com/Akinmoldun](https://github.com/Akinmoldun)
-- GitLab: [GitLab Profile](https://gitlab.com/your-username)
+- GitLab: [https://gitlab.com/Akinmoldun](https://gitlab.com/Akinmoldun)
