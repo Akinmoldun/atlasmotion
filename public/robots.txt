@@ -131,4 +131,4 @@ Disallow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://atlasmotion.com/sitemap.xml
+Sitemap: https://atlas-demo.example.com/sitemap.xml
