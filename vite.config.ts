@@ -149,6 +149,7 @@ function createAtlasMiddleware(distDir?: string) {
         return;
       }
 
+<<<<<<< HEAD
       if (
         req.method === "GET" &&
         /^\/(?:models|textures|fonts|images|videos|documents|_astro)\//.test(pathname)
@@ -156,6 +157,8 @@ function createAtlasMiddleware(distDir?: string) {
         res.setHeader("Cache-Control", "public, max-age=3600");
       }
 
+=======
+>>>>>>> 6f815ce2e781df4b3e192f472b5a57b2e15cc3a8
       const mediaPath = MEDIA_FILES[pathname];
       if (mediaPath && streamVideoFile(req, res, mediaPath)) {
         return;
