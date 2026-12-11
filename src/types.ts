@@ -11,9 +11,3 @@ export interface ContactInquiryPayload {
   website?: string;
   form_started_at?: string;
 }
-
-export interface ContactInquiryRecord {
-  id: string;
-  receivedAt: string;
-  payload: ContactInquiryPayload;
-}

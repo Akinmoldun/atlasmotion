@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { defineConfig, type Connect, type Plugin } from "vite";
-import type { ContactInquiryPayload, ContactInquiryRecord } from "./src/types";
+import type { ContactInquiryPayload } from "./src/types";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, "public");
@@ -40,8 +40,6 @@ const MEDIA_FILES: Record<string, string> = {
     "videos/research/tested-beyond-the-limit/thermal-test.mp4"
   ),
 };
-
-const inquiries: ContactInquiryRecord[] = [];
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   const json = JSON.stringify(body);
@@ -179,11 +177,6 @@ function createAtlasMiddleware(distDir?: string) {
               });
               return;
             }
-            inquiries.push({
-              id: `inq_${Date.now()}_${inquiries.length + 1}`,
-              receivedAt: new Date().toISOString(),
-              payload,
-            });
           }
           sendJson(res, 200, { ok: true });
         } catch (err) {
