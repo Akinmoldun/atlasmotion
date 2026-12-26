@@ -31,10 +31,6 @@ const PAGE_ROUTES: Record<string, string> = {
 };
 
 const MEDIA_FILES: Record<string, string> = {
-  "/media/motor-test": path.join(
-    PUBLIC_DIR,
-    "videos/research/tested-beyond-the-limit/motor-test.mp4"
-  ),
   "/media/thermal-test": path.join(
     PUBLIC_DIR,
     "videos/research/tested-beyond-the-limit/thermal-test.mp4"

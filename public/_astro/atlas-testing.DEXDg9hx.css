@@ -9,3 +9,5 @@
 @media (orientation:landscape) and (max-height:560px){#home-hero__scroll-to-explore{display:none}#home-specs__title{padding-top:120px}.actuator-interest-hero__title,#contact-hero__title{margin-top:clamp(72px,14vh,120px);white-space:normal}.actuator-interest-hero__title>span{white-space:normal}}
 @media (min-width:768px) and (max-height:680px){#home-specs__title{padding-top:clamp(180px,32vh,300px)}}
 @media (min-width:1920px){:root{--screen-unit:min(100vw / 1440, 1.4px)}}
+
+.research-film__watch[hidden]{display:none!important}

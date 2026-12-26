@@ -9,6 +9,10 @@
     {
       "source": "/videos/video.mp4",
       "destination": "/videos/video_MOBILE.mp4"
+    },
+    {
+      "source": "/media/thermal-test",
+      "destination": "/videos/research/tested-beyond-the-limit/thermal-test.mp4"
     }
   ],
   "headers": [
