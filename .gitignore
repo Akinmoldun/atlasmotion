@@ -3,6 +3,7 @@ dist/
 .vite/
 .vercel/
 .playwright-cli/
+.aistudio/
 coverage/
 *.tsbuildinfo
 *.log
